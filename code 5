@@ -1,0 +1,52 @@
+#define BLYNK_TEMPLATE_ID "YourTemplateID"
+#define BLYNK_TEMPLATE_NAME "Smart Farm"
+#define BLYNK_AUTH_TOKEN "YourAuthToken"
+
+#include <ESP8266WiFi.h>
+#include <BlynkSimpleEsp8266.h>
+#include <DHT.h>
+
+char auth[] = "YourAuthToken";
+char ssid[] = "YourSSID";
+char pass[] = "YourPassword";
+
+#define DHTPIN D4       // DHT11 data pin
+#define DHTTYPE DHT11
+#define RELAY D1        // Pump control pin
+#define SOIL_PIN A0     // Soil moisture analog pin
+
+DHT dht(DHTPIN, DHTTYPE);
+BlynkTimer timer;
+
+void sendSensorData() {
+  float h = dht.readHumidity();
+  float t = dht.readTemperature();
+  int soil = analogRead(SOIL_PIN);
+
+  Blynk.virtualWrite(V0, t);     // Temperature
+  Blynk.virtualWrite(V1, h);     // Humidity
+  Blynk.virtualWrite(V2, soil);  // Soil moisture
+
+  if (soil < 500) {
+    digitalWrite(RELAY, HIGH);   // Turn pump ON
+    Blynk.virtualWrite(V3, "Pump ON");
+  } else {
+    digitalWrite(RELAY, LOW);    // Turn pump OFF
+    Blynk.virtualWrite(V3, "Pump OFF");
+  }
+}
+
+void setup() {
+  Serial.begin(9600);
+  Blynk.begin(auth, ssid, pass);
+  dht.begin();
+  pinMode(RELAY, OUTPUT);
+  digitalWrite(RELAY, LOW);
+
+  timer.setInterval(2000L, sendSensorData);
+}
+
+void loop() {
+  Blynk.run();
+  timer.run();
+}
